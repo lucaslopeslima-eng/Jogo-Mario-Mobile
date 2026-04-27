@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Super Mario Lava Mobile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #3a0c0c, #1a0202);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', 'Press Start 2P', 'Segoe UI', system-ui, monospace;
+            padding: 12px;
+            touch-action: pan-x pan-y;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.6);
+            border-radius: 28px;
+            background: #2c0b0b;
+            padding: 12px;
+            width: 100%;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 0 0 0 3px #ff7e2e, 0 0 0 6px #b13e0a;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .ui-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            background: #1f0a0ac9;
+            backdrop-filter: blur(3px);
+            padding: 8px 12px;
+            border-radius: 60px;
+            width: 100%;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #3a0a0a;
+        }
+
+        .ui-card {
+            background: #2b0e0e;
+            padding: 4px 12px;
+            border-radius: 32px;
+            color: #ffd966;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            border-left: 3px solid #ff7b2c;
+            font-weight: bold;
+            box-shadow: inset 0 0 4px #ff9f4a, 0 4px 8px black;
+            white-space: nowrap;
+        }
+
+        /* CONTROLES MOBILE - BOTÕES GRANDES */
+        .mobile-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            gap: 15px;
+            margin-top: 5px;
+            padding: 8px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 80px;
+            backdrop-filter: blur(8px);
+        }
+
+        .dpad {
+            display: flex;
+            gap: 12px;
+            background: rgba(30,10,10,0.8);
+            padding: 10px 20px;
+            border-radius: 80px;
+        }
+
+        .ctrl-btn {
+            background: #f57c1e;
+            border: none;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 2rem;
+            padding: 14px 24px;
+            border-radius: 60px;
+            color: #2c1300;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #873e00;
+            transition: 0.03s linear;
+            touch-action: manipulation;
+            min-width: 70px;
+            text-align: center;
+            user-select: none;
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #873e00;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 15px;
+        }
+
+        .jump-btn {
+            background: #ffb347;
+            font-size: 1.8rem;
+            padding: 14px 28px;
+            box-shadow: 0 6px 0 #b4621a;
+        }
+
+        @media (max-width: 550px) {
+            .ctrl-btn {
+                padding: 10px 18px;
+                font-size: 1.6rem;
+                min-width: 60px;
+            }
+            .jump-btn {
+                padding: 10px 24px;
+            }
+            .ui-card {
+                font-size: 0.7rem;
+                padding: 4px 8px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .ctrl-btn {
+                padding: 8px 14px;
+                font-size: 1.4rem;
+                min-width: 55px;
+            }
+            .dpad { gap: 8px; padding: 6px 12px; }
+            .action-btns { gap: 8px; }
+        }
+
+        button {
+            background: #f57c1e;
+            border: none;
+            font-family: inherit;
+            font-weight: bold;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 100px;
+            color: #2c1300;
+            cursor: pointer;
+            transition: 0.1s linear;
+            box-shadow: 0 5px 0 #873e00;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #873e00;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #2c0f0fe6;
+            backdrop-filter: blur(12px);
+            color: #ffefb0;
+            padding: 28px 24px;
+            border-radius: 48px;
+            width: 320px;
+            max-width: 85vw;
+            text-align: center;
+            border: 2px solid #ffa047;
+            box-shadow: 0 20px 35px black;
+            z-index: 1000;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1, h2 {
+            margin: 0 0 12px 0;
+            color: #ffc107;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 1.4rem;
+        }
+
+        p {
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <canvas id="gameCanvas" width="960" height="540" style="width:100%; height:auto; aspect-ratio:960/540"></canvas>
+    <div class="ui-bar">
+        <div class="ui-card">⭐ <span id="scoreDisplay">0</span></div>
+        <div class="ui-card">🍄 <span id="livesDisplay">3</span></div>
+        <div class="ui-card">🌋 LV <span id="levelDisplay">1</span></div>
+        <div class="ui-card">🪙 <span id="coinsDisplay">0/0</span></div>
+        <div class="ui-card">🍄 <span id="mushroomDisplay">0/0</span></div>
+    </div>
+    
+    <!-- BOTÕES TOUCH MOBILE -->
+    <div class="mobile-controls">
+        <div class="dpad">
+            <button class="ctrl-btn" id="btnLeft">◀</button>
+            <button class="ctrl-btn" id="btnRight">▶</button>
+        </div>
+        <div class="action-btns">
+            <button class="ctrl-btn jump-btn" id="btnJump">🔺 PULAR</button>
+        </div>
+    </div>
+</div>
+
+<!-- MENUS -->
+<div id="menuOverlay" class="overlay">
+    <h1>🔥 MARIO LAVA MOBILE 🔥</h1>
+    <p>Use os botões na tela!<br>
+    ➕ Colete cogumelos 🍄 e moedas 🪙<br>
+    🐢 Pise nas tartarugas para derrotá-las!<br>
+    🌋 Cuidado com a lava e complete todas as moedas para vencer a fase.</p>
+    <button id="startButton">🌋 JOGAR AGORA 🌋</button>
+</div>
+<div id="pausedOverlay" class="overlay hidden">
+    <h2>⏸️ PAUSADO</h2>
+    <button id="resumeButton">▶️ CONTINUAR</button>
+    <button id="restartMenuBtn">🔄 REINICIAR</button>
+</div>
+<div id="gameoverOverlay" class="overlay hidden">
+    <h2>💀 GAME OVER 💀</h2>
+    <p id="finalScoreMsg"></p>
+    <button id="tryAgainBtn">🍄 TENTAR NOVAMENTE</button>
+</div>
+<div id="winOverlay" class="overlay hidden">
+    <h2>🌟 PARABÉNS! 🌟</h2>
+    <p>Você zerou todas as fases de lava!</p>
+    <button id="winRestartBtn">🌋 JOGAR DE NOVO</button>
+</div>
+<div id="levelCompleteOverlay" class="overlay hidden">
+    <h2>✅ FASE CONCLUÍDA</h2>
+    <p id="levelStatsText"></p>
+    <button id="nextLevelContinueBtn">🔥 PRÓXIMO NÍVEL 🔥</button>
+</div>
+
+<script>
+    (function(){
+        // ---------- CANVAS ----------
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = 960, H = 540;
+
+        // UI elements
+        const scoreSpan = document.getElementById('scoreDisplay');
+        const livesSpan = document.getElementById('livesDisplay');
+        const levelSpan = document.getElementById('levelDisplay');
+        const coinsSpan = document.getElementById('coinsDisplay');
+        const mushroomsSpan = document.getElementById('mushroomDisplay');
+
+        const menuDiv = document.getElementById('menuOverlay');
+        const pausedDiv = document.getElementById('pausedOverlay');
+        const gameoverDiv = document.getElementById('gameoverOverlay');
+        const winDiv = document.getElementById('winOverlay');
+        const levelCompleteDiv = document.getElementById('levelCompleteOverlay');
+        const levelStatsText = document.getElementById('levelStatsText');
+        const finalScoreSpan = document.getElementById('finalScoreMsg');
+
+        // Botões touch
+        const btnLeft = document.getElementById('btnLeft');
+        const btnRight = document.getElementById('btnRight');
+        const btnJump = document.getElementById('btnJump');
+
+        // Estado do jogo
+        let gameState = 'menu'; // menu, playing, paused, gameover, win, levelComplete
+        let animationId = null;
+        let lastTimestamp = 0;
+        let levelIndex = 0;
+        let totalScore = 0;
+        
+        // Controles virtuais (toque)
+        let touchLeft = false;
+        let touchRight = false;
+        let touchJump = false;
+
+        // Jogador
+        const player = {
+            x: 70, y: 400, w: 38, h: 44,
+            vx: 0, vy: 0, speed: 330, jumpPower: 540,
+            grounded: false, lives: 3, invincibleTimer: 0
+        };
+
+        let currentWorld = null;
+        let cloudsFX = [];
+        let lavaParticles = [];
+        let backgroundTrees = [];
+
+        // Níveis (tema lava + tartarugas + cogumelos)
+        const levelsData = [
+            { // Nível 1
+                platforms: [
+                    {x: 0, y: 500, w: 960, h: 40, type:'lavaGround'},
+                    {x: 180, y: 420, w: 140, h: 18, type:'stone'},
+                    {x: 380, y: 340, w: 140, h: 18, type:'stone'},
+                    {x: 580, y: 420, w: 180, h: 18, type:'stone'},
+                    {x: 780, y: 300, w: 120, h: 18, type:'stone'}
+                ],
+                collectibles: [
+                    {x: 220, y: 380, type:'coin'}, {x: 400, y: 300, type:'coin'}, {x: 820, y: 260, type:'coin'},
+                    {x: 650, y: 380, type:'coin'}, {x: 300, y: 460, type:'coin'},
+                    {x: 280, y: 280, type:'mushroom'}, {x: 620, y: 340, type:'mushroom'}, {x: 850, y: 240, type:'mushroom'}
+                ],
+                enemies: [
+                    {x: 450, y: 465, w: 36, h: 32, dir:-1, range:140, speed:85, type:'greenTurtle', startX:450},
+                    {x: 720, y: 385, w: 36, h: 32, dir:1, range:90, speed:80, type:'redTurtle', startX:720}
+                ],
+                flag: {x: 900, y: 456, w: 28, h: 44},
+                gravity: 1500,
+                movingPlatforms: [
+                    {x: 500, y: 250, w: 100, h: 18, type:'stone', dir:1, range:90, speed:45, vertical:false, startX:500, startY:250}
+                ]
+            },
+            { // Nível 2
+                platforms: [
+                    {x: 0, y: 500, w: 300, h: 40, type:'lavaGround'},{x: 340, y: 500, w: 280, h: 40, type:'lavaGround'},{x: 660, y: 500, w: 300, h: 40, type:'lavaGround'},
+                    {x: 140, y: 410, w: 120, h: 18, type:'stone'},{x: 320, y: 330, w: 110, h: 18, type:'stone'},{x: 540, y: 250, w: 110, h: 18, type:'stone'},
+                    {x: 740, y: 360, w: 130, h: 18, type:'stone'},{x: 600, y: 420, w: 100, h: 18, type:'stone'}
+                ],
+                collectibles: [
+                    {x: 180, y: 370, type:'coin'},{x: 400, y: 290, type:'coin'},{x: 640, y: 210, type:'coin'},{x: 780, y: 320, type:'coin'},
+                    {x: 200, y: 470, type:'mushroom'},{x: 450, y: 470, type:'mushroom'},{x: 680, y: 470, type:'mushroom'},{x: 280, y: 200, type:'mushroom'}
+                ],
+                enemies: [
+                    {x: 200, y: 468, w: 36, h: 32, dir:1, range:180, speed:100, type:'greenTurtle', startX:200},
+                    {x: 560, y: 218, w: 36, h: 32, dir:-1, range:110, speed:110, type:'redTurtle', startX:560},
+                    {x: 780, y: 328, w: 36, h: 32, dir:1, range:90, speed:105, type:'greenTurtle', startX:780}
+                ],
+                flag: {x: 890, y: 156, w: 28, h: 44},
+                gravity: 1580,
+                movingPlatforms: [
+                    {x: 300, y: 220, w: 90, h: 18, type:'stone', dir:1, range:130, speed:55, vertical:false, startX:300, startY:220}
+                ]
+            },
+            { // Nível 3
+                platforms: [
+                    {x: 0, y: 500, w: 960, h: 40, type:'lavaGround'},
+                    {x: 80, y: 440, w: 100, h: 18, type:'stone'},{x: 260, y: 360, w: 100, h: 18, type:'stone'},{x: 440, y: 280, w: 100, h: 18, type:'stone'},
+                    {x: 640, y: 200, w: 100, h: 18, type:'stone'},{x: 800, y: 340, w: 130, h: 18, type:'stone'}
+                ],
+                collectibles: [
+                    {x: 120, y: 400, type:'coin'},{x: 300, y: 320, type:'coin'},{x: 490, y: 240, type:'coin'},{x: 680, y: 160, type:'coin'},
+                    {x: 840, y: 300, type:'coin'},{x: 200, y: 460, type:'mushroom'},{x: 520, y: 460, type:'mushroom'},{x: 780, y: 460, type:'mushroom'}
+                ],
+                enemies: [
+                    {x: 150, y: 468, w: 36, h: 32, dir:1, range:140, speed:115, type:'greenTurtle', startX:150},
+                    {x: 450, y: 248, w: 36, h: 32, dir:-1, range:130, speed:120, type:'redTurtle', startX:450},
+                    {x: 700, y: 168, w: 36, h: 32, dir:1, range:110, speed:125, type:'greenTurtle', startX:700}
+                ],
+                flag: {x: 900, y: 96, w: 28, h: 44},
+                gravity: 1650,
+                movingPlatforms: [
+                    {x: 350, y: 210, w: 80, h: 18, type:'stone', dir:1, range:100, speed:65, vertical:true, startX:350, startY:210}
+                ]
+            }
+        ];
+
+        function collide(ax, ay, aw, ah, bx, by, bw, bh) {
+            return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
+        }
+
+        function updateUI(){
+            scoreSpan.textContent = totalScore;
+            livesSpan.textContent = player.lives;
+            if(currentWorld){
+                const totalCoins = currentWorld.collectibles.filter(c => c.type === 'coin').length;
+                const gotCoins = currentWorld.collectibles.filter(c => c.type === 'coin' && c.collected).length;
+                const totalMush = currentWorld.collectibles.filter(c => c.type === 'mushroom').length;
+                const gotMush = currentWorld.collectibles.filter(c => c.type === 'mushroom' && c.collected).length;
+                coinsSpan.textContent = `${gotCoins}/${totalCoins}`;
+                mushroomsSpan.textContent = `${gotMush}/${totalMush}`;
+            } else {
+                coinsSpan.textContent = '0/0';
+                mushroomsSpan.textContent = '0/0';
+            }
+            levelSpan.textContent = levelIndex+1;
+        }
+
+        function createLavaEffect(x,y){
+            for(let i=0;i<6;i++){
+                lavaParticles.push({
+                    x: x + (Math.random()-0.5)*16,
+                    y: y + (Math.random()-0.5)*10,
+                    vx: (Math.random()-0.5)*120,
+                    vy: -Math.random()*100 - 40,
+                    life: 0.9,
+                    size: 3+Math.random()*6,
+                    color: `hsl(${25+Math.random()*20}, 95%, 58%)`
+                });
+            }
+        }
+
+        function loseLife(){
+            if(player.invincibleTimer > 0) return;
+            player.lives--;
+            updateUI();
+            if(player.lives <= 0){
+                gameState = 'gameover';
+                gameoverDiv.classList.remove('hidden');
+                finalScoreSpan.textContent = `🔥 PONTUAÇÃO: ${totalScore} 🔥`;
+                if(animationId) cancelAnimationFrame(animationId);
+                return;
+            }
+            player.x = 70;
+            player.y = 380;
+            player.vx = 0;
+            player.vy = 0;
+            player.invincibleTimer = 1.8;
+            createLavaEffect(player.x+player.w/2, player.y+player.h/2);
+        }
+
+        function collectItem(item){
+            if(item.collected) return;
+            item.collected = true;
+            if(item.type === 'coin'){
+                totalScore += 50;
+                createLavaEffect(item.x+10, item.y+10);
+            } else if(item.type === 'mushroom'){
+                totalScore += 150;
+                player.lives = Math.min(player.lives+1, 5);
+                createLavaEffect(item.x+10, item.y+10);
+            }
+            updateUI();
+        }
+
+        function killEnemy(enemy, idx){
+            totalScore += 200;
+            createLavaEffect(enemy.x+enemy.w/2, enemy.y+enemy.h/2);
+            currentWorld.enemies.splice(idx,1);
+            updateUI();
+        }
+
+        function loadLevel(index){
+            const levelDef = levelsData[index % levelsData.length];
+            const template = levelDef;
+            currentWorld = {
+                platforms: template.platforms.map(p => ({...p})),
+                collectibles: template.collectibles.map(c => ({...c, collected: false})),
+                enemies: template.enemies.map(e => ({...e, startX: e.x, dead:false})),
+                flag: {...template.flag},
+                gravity: template.gravity,
+                movingPlatforms: template.movingPlatforms ? template.movingPlatforms.map(mp => ({...mp, originalX: mp.x, originalY: mp.y})) : []
+            };
+            player.x = 70;
+            player.y = 400;
+            player.vx = 0;
+            player.vy = 0;
+            player.grounded = true;
+            player.invincibleTimer = 0;
+            cloudsFX = [];
+            for(let i=0;i<6;i++){
+                cloudsFX.push({x: Math.random()*W, y: Math.random()*140, speed: 15+Math.random()*35, size: 0.5+Math.random()*0.7});
+            }
+            backgroundTrees = [];
+            for(let i=0;i<8;i++){
+                backgroundTrees.push({x: Math.random()*W, y: H-55 - Math.random()*40, scale: 0.6+Math.random()*0.7});
+            }
+            updateUI();
+        }
+
+        function startGame(){
+            levelIndex = 0;
+            totalScore = 0;
+            player.lives = 3;
+            gameState = 'playing';
+            menuDiv.classList.add('hidden');
+            gameoverDiv.classList.add('hidden');
+            winDiv.classList.add('hidden');
+            levelCompleteDiv.classList.add('hidden');
+            pausedDiv.classList.add('hidden');
+            loadLevel(0);
+            lastTimestamp = performance.now();
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function restartFullGame(){
+            startGame();
+        }
+
+        function nextLevelAfterComplete(){
+            if(levelIndex+1 < levelsData.length){
+                levelIndex++;
+                loadLevel(levelIndex);
+                gameState = 'playing';
+                levelCompleteDiv.classList.add('hidden');
+                lastTimestamp = performance.now();
+                animationId = requestAnimationFrame(gameLoop);
+            } else {
+                gameState = 'win';
+                winDiv.classList.remove('hidden');
+                if(animationId) cancelAnimationFrame(animationId);
+            }
+        }
+
+        function togglePause(){
+            if(gameState === 'playing'){
+                gameState = 'paused';
+                pausedDiv.classList.remove('hidden');
+                if(animationId) cancelAnimationFrame(animationId);
+            } else if(gameState === 'paused'){
+                pausedDiv.classList.add('hidden');
+                gameState = 'playing';
+                lastTimestamp = performance.now();
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Colisões
+        function handlePlatformCollision(p){
+            if(collide(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)){
+                let overlapX = Math.min(player.x+player.w - p.x, p.x+p.w - player.x);
+                let overlapY = Math.min(player.y+player.h - p.y, p.y+p.h - player.y);
+                if(overlapX < overlapY){
+                    if(player.vx > 0) player.x = p.x - player.w;
+                    else if(player.vx < 0) player.x = p.x + p.w;
+                } else {
+                    if(player.vy > 0){
+                        player.y = p.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                    } else if(player.vy < 0){
+                        player.y = p.y + p.h;
+                        player.vy = 0;
+                    }
+                }
+            }
+        }
+
+        function updateGame(deltaSec){
+            if(!currentWorld) return;
+            let move = 0;
+            if(touchLeft) move = -1;
+            if(touchRight) move = 1;
+            player.vx = move * player.speed;
+            player.vy += currentWorld.gravity * deltaSec;
+            if(touchJump && player.grounded){
+                player.vy = -player.jumpPower;
+                player.grounded = false;
+                touchJump = false;  // evita pulo infinito no toque
+            }
+            player.x += player.vx * deltaSec;
+            player.y += player.vy * deltaSec;
+            if(player.x < 0) player.x = 0;
+            if(player.x + player.w > W) player.x = W - player.w;
+            player.grounded = false;
+            for(let plat of currentWorld.platforms) handlePlatformCollision(plat);
+            for(let mplat of currentWorld.movingPlatforms){
+                if(mplat.vertical){
+                    mplat.y += mplat.dir * mplat.speed * deltaSec;
+                    if(Math.abs(mplat.y - mplat.originalY) > mplat.range) mplat.dir *= -1;
+                } else {
+                    mplat.x += mplat.dir * mplat.speed * deltaSec;
+                    if(Math.abs(mplat.x - mplat.originalX) > mplat.range) mplat.dir *= -1;
+                }
+                handlePlatformCollision(mplat);
+                if(player.grounded && Math.abs(player.y+player.h - mplat.y) < 8 && collide(player.x,player.y,player.w,player.h, mplat.x,mplat.y,mplat.w,mplat.h)){
+                    if(mplat.vertical) player.y += mplat.dir * mplat.speed * deltaSec;
+                    else player.x += mplat.dir * mplat.speed * deltaSec;
+                }
+            }
+            if(player.y > H+100){
+                loseLife();
+                if(player.lives>0) loadLevel(levelIndex);
+                else return;
+            }
+            if(player.invincibleTimer > 0){
+                player.invincibleTimer -= deltaSec;
+                if(player.invincibleTimer<0) player.invincibleTimer=0;
+            }
+            // Coleta
+            for(let item of currentWorld.collectibles){
+                if(!item.collected && collide(player.x,player.y,player.w,player.h, item.x-8, item.y-8, 20,20)){
+                    collectItem(item);
+                }
+            }
+            // Inimigos
+            for(let i=0; i<currentWorld.enemies.length; i++){
+                let e = currentWorld.enemies[i];
+                e.x += e.dir * e.speed * deltaSec;
+                if(Math.abs(e.x - e.startX) > e.range) e.dir *= -1;
+                if(collide(player.x,player.y,player.w,player.h, e.x,e.y,e.w,e.h)){
+                    if(player.vy > 140 && player.y+player.h - e.y < 25){
+                        player.vy = -300;
+                        killEnemy(e,i);
+                        i--;
+                    } else {
+                        if(player.invincibleTimer <= 0){
+                            loseLife();
+                            if(player.lives>0) loadLevel(levelIndex);
+                            return;
+                        }
+                    }
+                }
+            }
+            // Bandeira
+            if(collide(player.x,player.y,player.w,player.h, currentWorld.flag.x, currentWorld.flag.y, currentWorld.flag.w, currentWorld.flag.h)){
+                let allCoins = currentWorld.collectibles.filter(c=>c.type==='coin').every(c=>c.collected);
+                if(allCoins){
+                    let bonus = (levelIndex+1)*400;
+                    totalScore += bonus;
+                    updateUI();
+                    gameState = 'levelComplete';
+                    let mushCollected = currentWorld.collectibles.filter(c=>c.type==='mushroom' && c.collected).length;
+                    let totalMush = currentWorld.collectibles.filter(c=>c.type==='mushroom').length;
+                    levelStatsText.innerHTML = `🍄 Cogumelos: ${mushCollected}/${totalMush} 🪙 Moedas OK!<br>🔥 Bônus: ${bonus}<br>⭐ Total: ${totalScore}`;
+                    levelCompleteDiv.classList.remove('hidden');
+                    if(animationId) cancelAnimationFrame(animationId);
+                    return;
+                } else {
+                    player.vx = -60;
+                    player.vy = -130;
+                }
+            }
+            // partículas
+            for(let i=0;i<lavaParticles.length;i++){
+                let p = lavaParticles[i];
+                p.x += p.vx * deltaSec;
+                p.y += p.vy * deltaSec;
+                p.life -= deltaSec*2;
+                if(p.life<=0 || p.y>H+50){ lavaParticles.splice(i,1); i--; }
+            }
+            if(Math.random()<0.08) createLavaEffect(player.x+player.w/2, player.y+player.h-6);
+            for(let c of cloudsFX){
+                c.x += c.speed * deltaSec;
+                if(c.x > W+100) c.x = -150;
+            }
+        }
+
+        // desenhos (igual antes, simplificado mantendo estilo Mario)
+        function drawMario(ctx, x, y, w, h, invinc){
+            ctx.save();
+            if(invinc && (Math.floor(Date.now()*0.02)%3<2)) ctx.globalAlpha=0.6;
+            ctx.fillStyle = '#e52525'; ctx.fillRect(x+4, y+8, w-8, h-16);
+            ctx.fillStyle = '#2c1e0e'; ctx.fillRect(x+6, y+h-12, w-12, 10);
+            ctx.fillStyle = '#f7bc45'; ctx.fillRect(x+8, y+4, w-16, 12);
+            ctx.fillStyle = '#000'; ctx.fillRect(x+8, y+12, 6, 6); ctx.fillRect(x+w-14, y+12, 6, 6);
+            ctx.fillStyle = '#a52a1a'; ctx.fillRect(x+5, y+h-22, 6, 15); ctx.fillRect(x+w-11, y+h-22, 6, 15);
+            ctx.fillStyle = '#ad4b1c'; ctx.fillRect(x+12, y-4, w-24, 7);
+            ctx.restore();
+        }
+        function drawTurtle(ctx, x, y, w, h, type){ ctx.fillStyle = type==='greenTurtle' ? '#3e8e41' : '#c5472b'; ctx.fillRect(x+4, y+6, w-8, h-12); ctx.fillStyle = '#5d3a1a'; ctx.fillRect(x+2, y+h-8, w-4, 6); ctx.fillStyle = '#232323'; ctx.fillRect(x+6, y+10, 6, 8); ctx.fillRect(x+w-12, y+10, 6, 8); ctx.fillStyle = '#bd8a48'; ctx.beginPath(); ctx.arc(x+w/2, y+6, 7, 0, Math.PI*2); ctx.fill();}
+        function drawMushroom(ctx, x, y){ ctx.fillStyle = '#dc6b2c'; ctx.fillRect(x+2, y+6, 16, 12); ctx.fillStyle = '#c0411e'; ctx.fillRect(x+8, y-2, 4, 10); ctx.fillStyle = '#f5b042'; ctx.beginPath(); ctx.arc(x+10, y, 10, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#fff3cf'; for(let i=0;i<4;i++){ ctx.fillRect(x+6+i*2, y-2, 2, 4);}}
+        function drawLavaGround(ctx, x,y,w,h){ let grad = ctx.createLinearGradient(x, y, x, y+h); grad.addColorStop(0, '#e35f21'); grad.addColorStop(1, '#b13e0a'); ctx.fillStyle = grad; ctx.fillRect(x,y,w,h); for(let i=0;i<6;i++){ ctx.fillStyle = `rgba(255,120,0,0.6)`; ctx.fillRect(x+5+i*25, y-4, 6, 8);}}
+        function render(){
+            ctx.clearRect(0,0,W,H);
+            let gradSky = ctx.createLinearGradient(0,0,0,H); gradSky.addColorStop(0, '#411010'); gradSky.addColorStop(1, '#9f3a1a'); ctx.fillStyle = gradSky; ctx.fillRect(0,0,W,H);
+            for(let c of cloudsFX){ ctx.fillStyle = `rgba(230, 110, 40, 0.5)`; ctx.beginPath(); ctx.ellipse(c.x, c.y, 40*c.size, 25*c.size,0,0,Math.PI*2); ctx.fill();}
+            for(let t of backgroundTrees){ ctx.fillStyle = '#5c2e16'; ctx.fillRect(t.x, t.y, 18, 40); ctx.fillStyle = '#c3511e'; ctx.beginPath(); ctx.arc(t.x+9, t.y-8, 16,0,Math.PI*2); ctx.fill();}
+            for(let p of currentWorld.platforms){ if(p.type==='lavaGround') drawLavaGround(ctx,p.x,p.y,p.w,p.h); else { ctx.fillStyle = '#7a4421'; ctx.fillRect(p.x,p.y,p.w,p.h); ctx.fillStyle = '#c98c4a'; ctx.fillRect(p.x+2,p.y-3,p.w-4,5); } }
+            for(let mp of currentWorld.movingPlatforms){ ctx.fillStyle = '#8b4c2c'; ctx.fillRect(mp.x,mp.y,mp.w,mp.h); ctx.fillStyle='#e5943c'; ctx.fillRect(mp.x+2,mp.y-3,mp.w-4,5);}
+            for(let c of currentWorld.collectibles){ if(!c.collected){ if(c.type==='coin'){ ctx.fillStyle='#f5bc40'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 9,11,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#faa21e'; ctx.fillRect(c.x-2,c.y-2,4,5);} else if(c.type==='mushroom') drawMushroom(ctx, c.x-6, c.y-4); }}
+            for(let e of currentWorld.enemies) drawTurtle(ctx, e.x, e.y, e.w, e.h, e.type);
+            ctx.fillStyle='#db822a'; ctx.fillRect(currentWorld.flag.x, currentWorld.flag.y, 8, currentWorld.flag.h);
+            ctx.fillStyle='#efc441'; ctx.beginPath(); ctx.moveTo(currentWorld.flag.x+8, currentWorld.flag.y+8); ctx.lineTo(currentWorld.flag.x+28, currentWorld.flag.y+currentWorld.flag.h/2); ctx.lineTo(currentWorld.flag.x+8, currentWorld.flag.y+currentWorld.flag.h-8); ctx.fill();
+            for(let p of lavaParticles){ ctx.globalAlpha=p.life; ctx.fillStyle=p.color; ctx.fillRect(p.x, p.y, p.size, p.size); } ctx.globalAlpha=1;
+            drawMario(ctx, player.x, player.y, player.w, player.h, player.invincibleTimer>0);
+        }
+
+        function gameLoop(now){
+            if(gameState !== 'playing') return;
+            let dt = Math.min(0.033, (now - lastTimestamp) / 1000);
+            if(dt <= 0) { lastTimestamp = now; requestAnimationFrame(gameLoop); return; }
+            lastTimestamp = now;
+            updateGame(dt);
+            render();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        // Eventos touch e mouse para botões virtuais
+        function attachButton(btn, setTrueVar, setFalseVar){
+            btn.addEventListener('mousedown', (e) => { e.preventDefault(); setTrueVar(true); });
+            btn.addEventListener('mouseup', () => { setTrueVar(false); });
+            btn.addEventListener('mouseleave', () => { setTrueVar(false); });
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); setTrueVar(true); });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); setTrueVar(false); });
+            btn.addEventListener('touchcancel', (e) => { setTrueVar(false); });
+        }
+        attachButton(btnLeft, (v)=>{ touchLeft=v; }, ()=>{ touchLeft=false; });
+        attachButton(btnRight, (v)=>{ touchRight=v; }, ()=>{ touchRight=false; });
+        attachButton(btnJump, (v)=>{ if(v && gameState==='playing') touchJump=true; }, ()=>{ touchJump=false; });
+        
+        document.getElementById('startButton').onclick = () => startGame();
+        document.getElementById('resumeButton').onclick = () => togglePause();
+        document.getElementById('restartMenuBtn').onclick = () => restartFullGame();
+        document.getElementById('tryAgainBtn').onclick = () => restartFullGame();
+        document.getElementById('winRestartBtn').onclick = () => restartFullGame();
+        document.getElementById('nextLevelContinueBtn').onclick = () => nextLevelAfterComplete();
+        
+        window.addEventListener('keydown', (e) => { if(e.key === 'Escape' || e.key === 'p') togglePause(); });
+        loadLevel(0);
+        gameState = 'menu';
+        menuDiv.classList.remove('hidden');
+        updateUI();
+        render();
+    })();
+</script>
+</body>
+</html>
